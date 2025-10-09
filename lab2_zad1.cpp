@@ -56,8 +56,8 @@ void on_uart_rx() {
   while (uart_is_readable(term_uart)) {
     uint8_t ch = uart_getc(term_uart); // dodaj do bufora
     if (ch == '\r') {
-      term_process_command_LED(); // gdy enter
-      term_idx = 0;               // Prepare for another command reception
+      term_process_command(); // gdy enter
+      term_idx = 0;           // Prepare for another command reception
       term_buf[term_idx] = '\0';
     } else {
       if (term_idx < N_TERM_BUF - 1) { // jeżeli mamy miejsce w buforze
@@ -110,18 +110,75 @@ void rs485_init(uart_inst_t *uart, uint baudrate, uint tx_pin, uint rx_pin,
       uart, true, false); // Now enable the UART to send interrupts - RX only
 }
 
+// void term_process_command() {
+//   char *sp = strchr(term_buf, ' '); // pierwsze wystąpienie spacji
+//   if (sp) {
+//     *sp++ = '\0';       //*sp, ++sp
+//     int arg = atoi(sp); // add validation, ASCI to int
+//     term_send_str("\r\ncommand: >>> ");
+//     term_send_str(term_buf); // wyświetla ucięty napis;
+//     term_send_str(" <<<\r\nargs: >>> ");
+//     term_send_str(sp);
+//     term_send_str(" <<<\r\n");
+//     if (0 == strcmp(term_buf, "blink"))
+//       blink(arg);
+//   }
+
+/*
+term buffer - komenda
+space1 - led
+space2 - state
+*/
+
 void term_process_command() {
-  char *sp = strchr(term_buf, ' '); // pierwsze wystąpienie spacji
-  if (sp) {
-    *sp++ = '\0';       //*sp, ++sp
-    int arg = atoi(sp); // add validation, ASCI to int
-    term_send_str("\r\ncommand: >>> ");
-    term_send_str(term_buf); // wyświetla ucięty napis;
-    term_send_str(" <<<\r\nargs: >>> ");
-    term_send_str(sp);
-    term_send_str(" <<<\r\n");
-    if (0 == strcmp(term_buf, "blink"))
-      blink(arg);
+  char *space1 = strchr(term_buf, ' '); // find first space
+  if (space1) {
+    *space1++ =
+        '\0'; // terminate command string, też adres kolejnej części napisu
+    char *space2 = strchr(space1, ' '); // find second space
+    if (space2) {
+      *space2++ = '\0';
+      int led_num = atoi(space1);
+      int led_state = atoi(space2);
+
+      if (strcmp(term_buf, "led") == 0) {
+        uint pin;
+
+        switch (led_num) {
+        case 0:
+          pin = LED0_PIN;
+          break;
+        case 1:
+          pin = LED1_PIN;
+          break;
+        case 2:
+          pin = LED2_PIN;
+          break;
+
+        default:
+          term_send_str("\r\nNieprawidlowy numer diody!\r\n");
+        }
+
+        if (led_state == 0) {
+          gpio_put(pin, 0);
+          term_send_str("\r\nLED wyłączony.\r\n");
+        } else if (led_state == 1) {
+          gpio_put(pin, 1);
+          term_send_str("\r\nLED włączony.\r\n");
+        } else if (led_state == 2) {
+          led_toggle(pin);
+          term_send_str("\r\nLED przełączony.\r\n");
+        } else {
+          term_send_str("\r\nNieprawidlowy stan!\r\n");
+        }
+      } else {
+        term_send_str("\r\nNieznana komenda. Wpisz 'help'.\r\n");
+      }
+    } else {
+      term_send_str("\r\nBrak argumentu 'state'.\r\n");
+    }
+  } else {                      // nie ma spacji więcej
+    term_process_command_LED(); // obsługa komend bez argumentów
   }
 }
 
@@ -132,6 +189,8 @@ void term_process_command_LED(void) {
     term_send_str("led0 - przelacza diode 0\r\n");
     term_send_str("led1 - przelacza diode 1\r\n");
     term_send_str("led2 - przelacza diode 2\r\n");
+    term_send_str("komenda [spacja] N [spacja] state\r\n");
+
   } else if (strcmp(term_buf, "led0") == 0) {
     led_toggle(LED0_PIN);
     term_send_str("\r\nLED0 zmieniony.\r\n");
