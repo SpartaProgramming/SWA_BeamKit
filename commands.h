@@ -10,12 +10,17 @@
 #include <string.h>
 
 #include <led.h>
+#include <rs485.h>
+#include <terminal.h>
 
 void process_command(char *txt);
 void cmd_help(const char *args);
 void cmd_led(const char *args);
 void cmd_invalid(const char *args);
 void term_send_str(const char *src);
+void cmd_txt(const char *args);
+void cmd_485_data(const char *args);
+void cmd_iam(const char *args);
 
 extern int32_t control_led(uint led_idx, uint8_t state);
 

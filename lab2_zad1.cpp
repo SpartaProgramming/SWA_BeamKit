@@ -18,31 +18,28 @@ int main() {
     return -1;
   }
 
-  leds_init();    // inicjalizuje LED
-  buttons_init(); // inicjalizuje przyciski
+  leds_init();
+  buttons_init();
 
-  printf("Program start\n");
-
-  // Inicjalizacja terminala
+  // Inicjalizacja terminala i RS485
   term_init(TERM_UART_ID, TERM_BAUD_RATE, TERM_TX_PIN, TERM_RX_PIN);
-
-  // Inicjalizacja RS485
+  rs485_init(RS485_ID, TRS485_BAUD_RATE, RS485_TX_PIN, RS485_RX_PIN, 8, 1, UART_PARITY_NONE);
   gpio_init(RS485_DIR_PIN);
-
   gpio_set_dir(RS485_DIR_PIN, GPIO_OUT);
-
-  // rs485_init(RS485_ID, TRS485_BAUD_RATE, RS485_TX_PIN, RS485_RX_PIN, 8, 1, UART_PARITY_NONE);
 
   while (true) {
     for (int i = 0; i < N_BUTTONS; ++i) {
       if (btn_changed[i]) {
         btn_changed[i] = 0;
-        control_led(i, btn_state[i] == BTN_PRESSED ? LED_ON : LED_OFF);
+        uint8_t led_state_cmd = (btn_state[i] == BTN_PRESSED) ? LED_ON : LED_OFF;
+        control_led(i, led_state_cmd);
         sprintf(tmp, "przycisk %i stan=%i\n", i, btn_state[i]);
-        uart_puts(TERM_UART_ID, tmp);
+        // uart_puts(TERM_UART_ID, tmp);
+        char cmd_buf[32];
+        sprintf(cmd_buf, "led %d %d \r\n", i, led_state_cmd);
+        rs485_send_str(cmd_buf);
       }
     }
-    // rs485_send_str("test\n");
     sleep_ms(100);
   }
 }

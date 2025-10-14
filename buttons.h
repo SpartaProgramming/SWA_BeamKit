@@ -18,8 +18,8 @@ constexpr uint N_BUTTONS = sizeof(btn_pins) / sizeof(btn_pins[0]);
 extern volatile bool btn_state[N_BUTTONS];
 extern volatile uint btn_changed[N_BUTTONS];
 
-#define BTN_PRESSED 0
-#define BTN_RELEASED 1
+#define BTN_PRESSED 1
+#define BTN_RELEASED 0
 
 #define COUNT(t) (sizeof(t) / sizeof(t[0])) // MAKRO, for arrays count elements
 

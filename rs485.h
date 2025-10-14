@@ -16,7 +16,7 @@
 #define RS485_DIR_TX 1 // kierunek nadawania
 #define RS485_DIR_RX 0 // kierunek odbioru
 
-#define N_RS485_BUF 32
+#define N_RS485_BUF 128 // 32
 extern char rs485_buf[N_RS485_BUF];
 extern uint32_t rs485_uart_idx;
 extern uart_inst_t *rs485_uart; // instancja UART1

@@ -17,6 +17,8 @@ extern char term_buf[N_TERM_BUF];
 extern uint32_t term_idx;
 extern uart_inst_t *term_uart; // instancja UART0
 
+extern char my_id[32];
+
 void term_init(uart_inst_t *uart, uint baudrate, uint tx_pin, uint rx_pin);
 void term_send_str(const char *src);
 void term_process_command(char *t);

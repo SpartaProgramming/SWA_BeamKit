@@ -6,6 +6,8 @@ char term_buf[N_TERM_BUF];
 uint32_t term_idx = 0;
 uart_inst_t *term_uart; // instancja UART0
 
+char my_id[32] = "unknown"; // domyślny identyfikator
+
 // Set up TERM UART
 void term_init(uart_inst_t *uart, uint baudrate, uint tx_pin, uint rx_pin) {
   term_uart = uart; // zapamietaj instancje UART
@@ -33,7 +35,6 @@ void on_term_rx() {
     uint8_t ch = uart_getc(term_uart);
     if (ch == '\r') {
       process_command(term_buf);
-      printf("\r\nYou typed: >>> %s <<<\r\n", term_buf);
       term_idx = 0;
       term_buf[term_idx] = '\0';
     } else {
@@ -48,6 +49,7 @@ void on_term_rx() {
   }
 }
 
+// Diagnostyczne sprawdzanie tego co odebraliśmy na RS485
 void term_process_command(char *t) {
   char *sp = strchr(t, ' ');
   if (sp) // komenda z argumentami

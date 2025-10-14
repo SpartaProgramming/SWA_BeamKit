@@ -1,10 +1,12 @@
 #include "rs485.h"
+#include "commands.h"
 #include <string.h>
 
 static uint rs485_dir_pin;
 
-extern void term_process_command(char *t); // forward declaration
-extern void term_send_str(const char *src);
+// extern void term_process_command(char *t);
+
+// extern void term_send_str(const char *src);
 
 char rs485_buf[N_RS485_BUF];
 uint32_t rs485_uart_idx;
@@ -40,8 +42,9 @@ void on_RS485_rx() {
   while (uart_is_readable(rs485_uart)) {
     uint8_t ch = uart_getc(rs485_uart); // dodaj do bufora
     if (ch == '\r') {
-      term_process_command(rs485_buf); // gdy enter CR
-      rs485_uart_idx = 0;              // Prepare for another command reception
+      // term_process_command(rs485_buf);
+      process_command(rs485_buf);
+      rs485_uart_idx = 0; // Prepare for another command reception
       rs485_buf[rs485_uart_idx] = '\0';
     } else {
       if (rs485_uart_idx < N_RS485_BUF - 1) { // jeżeli mamy miejsce w buforze
