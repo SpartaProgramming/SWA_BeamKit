@@ -42,5 +42,8 @@
     "C_Cpp.clang_format_style": "file",                     // szukaj pliku .clang-format
     "C_Cpp.clang_format_fallbackStyle": "LLVM",             // zapasowy styl
     "C_Cpp.clang_format_path": "/usr/bin/clang-format",     // ścieżka na Raspberry Pi
-    "editor.formatOnSave": true                             // automatyczne formatowanie przy zapisie
+    "editor.formatOnSave": true,
+    "files.associations": {
+        "cstdint": "cpp"
+    } // automatyczne formatowanie przy zapisie
 }

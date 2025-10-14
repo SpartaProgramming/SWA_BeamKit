@@ -35,7 +35,7 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(lab2_zad1 lab2_zad1.cpp )
+add_executable(lab2_zad1 lab2_zad1.cpp led.cpp buttons.cpp terminal.cpp rs485.cpp commands.cpp)
 
 pico_set_program_name(lab2_zad1 "lab2_zad1")
 pico_set_program_version(lab2_zad1 "0.1")
