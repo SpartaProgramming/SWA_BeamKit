@@ -12,7 +12,7 @@
 #define TERM_TX_PIN 0
 #define TERM_RX_PIN 1
 
-#define N_TERM_BUF 32 // Intentionally that short
+#define N_TERM_BUF 256 // Intentionally that short
 extern char term_buf[N_TERM_BUF];
 extern uint32_t term_idx;
 extern uart_inst_t *term_uart; // instancja UART0

@@ -1,6 +1,6 @@
 #include "led.h"
 
-static uint led_pins[] = {LED0_PIN, LED1_PIN, LED2_PIN}; // scope file, perserve value
+uint led_pins[] = {LED0_PIN, LED1_PIN, LED2_PIN}; // scope file, perserve value
 #define NUM_LEDS (sizeof(led_pins) / sizeof(led_pins[0]))
 static uint8_t led_state[NUM_LEDS];
 

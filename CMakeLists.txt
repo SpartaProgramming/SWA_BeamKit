@@ -49,7 +49,12 @@ pico_enable_stdio_usb(lab2_zad1 0)
 
 # Add the standard library to the build
 target_link_libraries(lab2_zad1
-        pico_stdlib)
+        pico_cyw43_arch_none
+        pico_stdlib
+        hardware_timer
+        hardware_gpio
+        pico_aon_timer
+        hardware_pwm )
 
 # Add the standard include files to the build
 target_include_directories(lab2_zad1 PRIVATE

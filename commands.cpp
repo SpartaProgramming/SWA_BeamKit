@@ -1,16 +1,22 @@
 #include "commands.h"
 
+static bool executing_from_rs485 = false;
+
 // array of commands
 const terminal_command_t commands[] = {
     {.name = "help",
      .n_args = 0,
      .function = cmd_help,
      .desc = "Display this help"}, // designated initializers, give value based on name
-    {.name = "led", .n_args = 2, .function = cmd_led, .desc = "Control LED: led N state"},
+    {.name = "led", .n_args = 2, .function = cmd_led, .desc = "Control LED: led N state lub led BITMASK"},
     {.name = "txt", .n_args = 1, .function = cmd_txt, .desc = "Send text to terminal"},
     {.name = "485", .n_args = 1, .function = cmd_485_data, .desc = "Send text to RS485"},
+    {.name = "reboot", .n_args = 0, .function = cmd_reboot, "Reboot the device"},
+    {.name = "uptime", .n_args = 0, .function = cmd_uptime, .desc = "Show system uptime"},
+    {.name = "settime", .n_args = 6, .function = cmd_settime, .desc = "settime YYYY MM DD hh mm ss"},
+    {"pwm", 2, cmd_pwm, "pwm N value // N=0..2, value=0..100%"},
+    {.name = "time", .n_args = 0, .function = cmd_time, .desc = "Show current time"},
     {"iam", 1, cmd_iam, "Set device ID"},
-
     {.name = NULL, .n_args = 0, .function = cmd_invalid, .desc = NULL} // last command, sentinel
 };
 
@@ -95,25 +101,31 @@ void cmd_help(const char *args) {
 }
 
 void cmd_led(const char *args) {
-  int led_num = -1, state = -1; // to know if arguments are valid
-  if (args) {                   // !NULL
-    // Parsowanie: "N state"
-    char *endptr;
-    led_num =
-        strtol(args, &endptr,
-               10); // konwersja pierwszego argumentu na int, endptr - wskaźnik na pierwszy znak po liczbie, 10 - base
-    while (*endptr == ' ')
-      ++endptr;                       // pomiń spacje między argumentami
-    state = strtol(endptr, NULL, 10); // NULL bo nie potrzebujemy już nic więcej
+  if (!args || strlen(args) == 0) {
+    printf("Błąd: brak argumentów. Użyj: led N state lub led XYZ\r\n");
+    return;
+  }
 
-    if (led_num >= 0 && led_num < NUM_LEDS && state >= 0 && state <= 2) {
-      control_led(led_num, state); // zapisuje stan do tablicy i ustawia GPIO
-      printf("LED %d ustawiono na %d\r\n", led_num, state);
-    } else {
-      printf("Błąd: led N state, gdzie N=0..2, state=0(off),1(on),2(toggle)\r\n");
+  // Jeśli pierwszy znak jest cyfrą i długość = 1..2 -> forma bitmaski lub pojedynczy LED
+  if (strlen(args) == NUM_LEDS && strspn(args, "01") == NUM_LEDS) {
+    // Bitmaskowa forma: led XYZ
+    for (int i = 0; i < NUM_LEDS; i++) {
+      int state = args[i] - '0';
+      control_led(i, state);
     }
   } else {
-    printf("Błąd: brak argumentów. Użyj: led N state\r\n");
+    // Forma: led N state
+    char *endptr;
+    int led_num = strtol(args, &endptr, 10);
+    while (*endptr == ' ')
+      ++endptr;
+    int state = strtol(endptr, NULL, 10);
+
+    if (led_num >= 0 && led_num < NUM_LEDS && state >= 0 && state <= 2) {
+      control_led(led_num, state);
+    } else {
+      printf("Błąd: led N state, gdzie N=0..%d, state=0(off),1(on),2(toggle)\r\n", NUM_LEDS - 1);
+    }
   }
 }
 
@@ -146,13 +158,20 @@ void cmd_485_data(const char *args) {
 
   // Jeśli ID pasuje lub jest "all", wykonaj lokalnie
   if (strcmp(id_token, my_id) == 0 || strcmp(id_token, "all") == 0) {
-    process_command(cmd_token); // lokalne wykonanie polecenia, mogę sterować swoją płytką
+    executing_from_rs485 = true; // avoid loops, get from RS485
+    process_command(cmd_token);  // lokalne wykonanie polecenia, mogę sterować swoją płytką
+    executing_from_rs485 = false;
   }
 
-  // Wyślij dalej po RS485 tylko jeśli to nie jest nasza własna komenda
-  char send_buf[128];
-  snprintf(send_buf, sizeof(send_buf), "485 %s %s\r\n", id_token, cmd_token);
-  rs485_send_str(send_buf);
+  if (!executing_from_rs485) {
+    char send_buf[128];
+    snprintf(send_buf, sizeof(send_buf), "485 %s %s\r\n", id_token, cmd_token);
+    rs485_send_str(send_buf);
+
+    // Diagnostics
+    rs485_send_str(send_buf);
+    term_send_str("Command sent to RS485\r\n");
+  }
 }
 
 void cmd_iam(const char *args) {
@@ -165,4 +184,129 @@ void cmd_iam(const char *args) {
   } else {
     term_send_str("Error: provide an ID\r\n");
   }
+}
+
+void cmd_reboot(const char *args) {
+  printf("Rebooting...\n");
+  sleep_ms(100);
+  watchdog_reboot(0, 0, 0); // natychmiastowy restart
+}
+
+void cmd_uptime(const char *args) {
+  (void)args; // ignorujemy argumenty, bo n_args = 0
+
+  time_t now = time(NULL);
+  double seconds = difftime(now, system_start_time);
+
+  int hours = (int)(seconds / 3600);
+  int minutes = ((int)seconds % 3600) / 60;
+  int secs = (int)seconds % 60;
+
+  printf("Uptime: %02d:%02d:%02d\n", hours, minutes, secs);
+}
+
+void cmd_settime(const char *args) {
+  if (!args || strlen(args) == 0) {
+    uart_puts(uart0, "Błąd: settime YYYY MM DD hh mm ss\r\n");
+    return;
+  }
+
+  int y, m, d, hh, mm, ss;
+  // parsowanie sześciu pól; akceptujemy zarówno spacje jak i taby
+  if (sscanf(args, "%d %d %d %d %d %d", &y, &m, &d, &hh, &mm, &ss) != 6) {
+    uart_puts(uart0, "Błąd: niepoprawny format. Użyj: settime YYYY MM DD hh mm ss\r\n");
+    return;
+  }
+
+  // proste walidacje
+  if (y < 1970 || m < 1 || m > 12 || d < 1 || d > 31 || hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 60) {
+    uart_puts(uart0, "Błąd: niepoprawne wartości daty/czasu\r\n");
+    return;
+  }
+
+  struct tm tm_time;
+  memset(&tm_time, 0, sizeof(tm_time)); // wyzeruj blok pamięci
+  tm_time.tm_year = y - 1900;           // struct tm: years since 1900
+  tm_time.tm_mon = m - 1;               // struct tm: months 0..11
+  tm_time.tm_mday = d;
+  tm_time.tm_hour = hh;
+  tm_time.tm_min = mm;
+  tm_time.tm_sec = ss;
+
+  // ustawiamy czas kalendarzowy
+  bool ok = aon_timer_set_time_calendar(
+      &tm_time); // Start the AON timer running using the specified calendar date/time as the current time.
+  if (!ok) {
+    uart_puts(uart0, "Błąd: aon_timer_set_time_calendar zwrócił false (konwersja czasu nie powiodła się)\r\n");
+    return;
+  }
+
+  ok = aon_timer_start_calendar(&tm_time);
+  if (!ok) {
+    uart_puts(uart0, "Błąd: aon_timer_start_calendar zwrócił false\r\n");
+    return;
+  }
+  sleep_ms(2);
+  uart_puts(uart0, "Czas ustawiony\r\n");
+}
+
+/* time
+   Wyświetla bieżący czas od AON timer jako kalendarz YYYY-MM-DD hh:mm:ss
+*/
+void cmd_time(const char *args) {
+  (void)args;
+  struct tm tm_now;
+  bool ok = aon_timer_get_time_calendar(&tm_now);
+  if (!ok) {
+    uart_puts(uart0, "Błąd: nie można odczytać czasu z AON timer\r\n");
+    return;
+  }
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d:%02d\r\n", tm_now.tm_year + 1900, tm_now.tm_mon + 1,
+           tm_now.tm_mday, tm_now.tm_hour, tm_now.tm_min, tm_now.tm_sec);
+  uart_puts(uart0, buf);
+}
+
+void cmd_pwm(const char *args) {
+  // tylko gdy zostanie wywołana dla leda to aktywuje PWM
+  if (!args) {
+    uart_puts(uart0, "Błąd: brak argumentów. Użyj: pwm N value\r\n");
+    return;
+  }
+
+  int led_num = -1, percent = -1; // aby mieć pewność o poprawnym zainicjowaniu LEDA
+  char *endptr;
+  led_num =
+      strtol(args, &endptr, 10); // string to long , łacuch,wskaznik na pierwszy znak po liczbie, podstawa systemu 10;
+  while (*endptr == ' ')         // pomiń spacje
+    ++endptr;
+  percent = strtol(endptr, NULL, 10); // nie interesuje nas co po tym
+
+  // walidacja
+  if (led_num < 0 || led_num >= NUM_LEDS || percent < 0 || percent > 100) {
+    uart_puts(uart0, "Błąd: pwm N value, gdzie N=0..2, value=0..100\r\n");
+    return;
+  }
+
+  // Konfiguracja GPIO pod PWM (tylko raz na pin)
+  uint gpio = led_pins[led_num];
+  gpio_set_function(gpio, GPIO_FUNC_PWM);
+
+  // Pobranie slice (modułu PWM) i kanału
+  uint slice = pwm_gpio_to_slice_num(gpio);
+  uint channel = pwm_gpio_to_channel(gpio);
+
+  // Ustawienie zakresu (wrap) i częstotliwości
+  pwm_set_wrap(slice, 1000);  // licznik od 0 do 999
+  pwm_set_clkdiv(slice, 4.0); // dzielnik zegara – ustala częstotliwość PWM
+
+  // Przeliczenie wartości procentowej (0–100%) na wartość licznika
+  uint16_t level = (uint16_t)(percent * 10);
+
+  pwm_set_chan_level(slice, channel, level);
+  pwm_set_enabled(slice, true);
+
+  char msg[64];
+  sprintf(msg, "PWM LED%d ustawiono na %d%%\r\n", led_num, percent);
+  uart_puts(uart0, msg);
 }

@@ -44,6 +44,12 @@
     "C_Cpp.clang_format_path": "/usr/bin/clang-format",     // ścieżka na Raspberry Pi
     "editor.formatOnSave": true,
     "files.associations": {
-        "cstdint": "cpp"
+        "cstdint": "cpp",
+        "*.inc": "cpp",
+        "format": "cpp",
+        "limits": "cpp",
+        "tuple": "cpp",
+        "type_traits": "cpp",
+        "ctime": "cpp"
     } // automatyczne formatowanie przy zapisie
 }

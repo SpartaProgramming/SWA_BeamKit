@@ -1,13 +1,17 @@
 #ifndef COMMANDS_H
 #define COMMANDS_H
 
+#include "hardware/pwm.h"
 #include "hardware/uart.h"
+#include "hardware/watchdog.h"
+#include "pico/aon_timer.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include <led.h>
 #include <rs485.h>
@@ -21,6 +25,13 @@ void term_send_str(const char *src);
 void cmd_txt(const char *args);
 void cmd_485_data(const char *args);
 void cmd_iam(const char *args);
+void cmd_reboot(const char *args);
+void cmd_uptime(const char *args);
+void cmd_settime(const char *args);
+void cmd_time(const char *args);
+void cmd_pwm(const char *args);
+
+extern time_t system_start_time;
 
 extern int32_t control_led(uint led_idx, uint8_t state);
 

@@ -1,15 +1,33 @@
 #include "buttons.h"
 #include "hardware/uart.h"
+#include "hardware/watchdog.h"
 #include "led.h"
+#include "pico/aon_timer.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
 #include "rs485.h"
 #include "terminal.h"
+#include <memory.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+
+void system_init(void) {
+  stdio_init_all();
+  if (watchdog_caused_reboot()) {
+    printf("Watchdog reset detected!\n");
+  }
+  sleep_ms(500); // poczekaj na włączenie systemu
+  watchdog_enable(2000, 1);
+}
+time_t system_start_time;
+
+uint32_t last_update_seconds;
 
 int main() {
-  stdio_init_all();
+  time_t system_start_time = time(NULL);
+
+  system_init();
 
   char tmp[64]; // temporary buffer for messages
 
@@ -28,6 +46,8 @@ int main() {
   gpio_set_dir(RS485_DIR_PIN, GPIO_OUT);
 
   while (true) {
+    watchdog_update();
+
     for (int i = 0; i < N_BUTTONS; ++i) {
       if (btn_changed[i]) {
         btn_changed[i] = 0;

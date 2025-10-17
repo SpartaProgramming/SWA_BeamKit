@@ -19,5 +19,6 @@
 
 void leds_init(void);
 int32_t control_led(uint led_idx, uint8_t state);
+extern uint led_pins[];
 
 #endif // led
