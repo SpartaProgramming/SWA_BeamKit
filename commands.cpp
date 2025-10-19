@@ -16,6 +16,7 @@ const terminal_command_t commands[] = {
     {.name = "settime", .n_args = 6, .function = cmd_settime, .desc = "settime YYYY MM DD hh mm ss"},
     {"pwm", 2, cmd_pwm, "pwm N value // N=0..2, value=0..100%"},
     {.name = "time", .n_args = 0, .function = cmd_time, .desc = "Show current time"},
+    {.name = "mb", .n_args = 3, .function = mb_command, .desc = "Send comand to Relay. "},
     {"iam", 1, cmd_iam, "Set device ID"},
     {.name = NULL, .n_args = 0, .function = cmd_invalid, .desc = NULL} // last command, sentinel
 };
@@ -309,4 +310,60 @@ void cmd_pwm(const char *args) {
   char msg[64];
   sprintf(msg, "PWM LED%d ustawiono na %d%%\r\n", led_num, percent);
   uart_puts(uart0, msg);
+}
+
+uint16_t modbus_crc16(const uint8_t *buf, uint16_t len) {
+  uint16_t crc = 0xFFFF;
+  for (uint32_t i = 0; i < len; i++) {
+    crc ^= (uint16_t)buf[i];
+    for (int j = 8; j != 0; j--) {
+      if ((crc & 0x0001) != 0) {
+        crc >>= 1;
+        crc ^= 0xA001;
+      } else
+        crc >>= 1;
+    }
+  }
+
+  return (uint16_t)(crc << 8) | (uint16_t)(crc >> 8);
+}
+
+void mb_command(const char *args) {
+  int id, rel, state;
+  if (sscanf(args, "%d %d %d", &id, &rel, &state) != 3) {
+    printf("Usage: mb id rel state\n");
+    return;
+  }
+  if (rel < 0 || rel > 7 || state < 0 || state > 2) {
+    printf("Invalid relay or state\n");
+  }
+  uint8_t frame[8];
+  frame[0] = (uint8_t)id;  // device adres
+  frame[1] = 0x05;         // function code
+  frame[2] = 0x00;         // register high
+  frame[3] = (uint8_t)rel; // register low byte
+
+  switch (state) {
+  case 0: // OFF
+    frame[4] = 0x00;
+    frame[5] = 0x00;
+    break;
+  case 1: // ON
+    frame[4] = 0xFF;
+    frame[5] = 0x00;
+    break;
+  case 2: // TOGGLE
+    frame[4] = 0x55;
+    frame[5] = 0x00;
+    break;
+  }
+  uint16_t crc = modbus_crc16(frame, 6);
+  frame[6] = (crc >> 8) & 0xFF; // CRC HIGH
+  frame[7] = crc & 0xFF;        // CRC LOW
+
+  printf("Sending frame: ");
+  for (int i = 0; i < 8; i++)
+    printf("%02X ", frame[i]); // zera z lewej, min szerokosc pola 2, X - wielka litera 16 HEX
+
+  printf("\n");
 }

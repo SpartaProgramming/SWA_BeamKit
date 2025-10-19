@@ -3,13 +3,16 @@
 #include "hardware/watchdog.h"
 #include "led.h"
 #include "pico/aon_timer.h"
+#include "pico/binary_info.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
 #include "rs485.h"
+#include "ssd1306_i2c.h"
 #include "terminal.h"
 #include <memory.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 void system_init(void) {
@@ -18,7 +21,7 @@ void system_init(void) {
     printf("Watchdog reset detected!\n");
   }
   sleep_ms(500); // poczekaj na włączenie systemu
-  watchdog_enable(2000, 1);
+  watchdog_enable(10000, 1);
 }
 time_t system_start_time;
 
@@ -45,8 +48,35 @@ int main() {
   gpio_init(RS485_DIR_PIN);
   gpio_set_dir(RS485_DIR_PIN, GPIO_OUT);
 
+  // Inicjalizacja OLED
+  // I2C is "open drain", pull ups to keep signal high when no data is being sent
+  i2c_init(SSD1306_I2C, SSD1306_I2C_CLK);
+  gpio_set_function(SDA_PIN, GPIO_FUNC_I2C);
+  gpio_set_function(SCL_PIN, GPIO_FUNC_I2C);
+  gpio_pull_up(SDA_PIN);
+  gpio_pull_up(SCL_PIN);
+
+  // run through the complete initialization process
+  SSD1306_init();
+
+  // Bufor dla całego ekranu
+  uint8_t buffer[SSD1306_BUF_LEN];
+  memset(buffer, 0, sizeof(buffer)); // wyczyść bufor
+
+  // Wpisz napis w buforze
+  WriteString(buffer, 0, 0, "Hello Pico!");
+
+  // Renderujemy całość na ekrans
+  struct render_area area;
+  area.start_col = 0;
+  area.end_col = SSD1306_WIDTH - 1;
+  area.start_page = 0;
+  area.end_page = SSD1306_NUM_PAGES - 1;
+  calc_render_area_buflen(&area);
+
   while (true) {
     watchdog_update();
+    render(buffer, &area);
 
     for (int i = 0; i < N_BUTTONS; ++i) {
       if (btn_changed[i]) {

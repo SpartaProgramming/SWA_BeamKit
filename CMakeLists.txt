@@ -54,7 +54,8 @@ target_link_libraries(lab2_zad1
         hardware_timer
         hardware_gpio
         pico_aon_timer
-        hardware_pwm )
+        hardware_pwm
+        hardware_i2c )
 
 # Add the standard include files to the build
 target_include_directories(lab2_zad1 PRIVATE
