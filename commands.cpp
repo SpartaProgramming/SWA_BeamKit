@@ -17,6 +17,7 @@ const terminal_command_t commands[] = {
     {"pwm", 2, cmd_pwm, "pwm N value // N=0..2, value=0..100%"},
     {.name = "time", .n_args = 0, .function = cmd_time, .desc = "Show current time"},
     {.name = "mb", .n_args = 3, .function = mb_command, .desc = "Send comand to Relay. "},
+    {.name = "ws", .n_args = 2, .function = cmd_ws, .desc = "Set WS diode"},
     {"iam", 1, cmd_iam, "Set device ID"},
     {.name = NULL, .n_args = 0, .function = cmd_invalid, .desc = NULL} // last command, sentinel
 };
@@ -366,4 +367,20 @@ void mb_command(const char *args) {
     printf("%02X ", frame[i]); // zera z lewej, min szerokosc pola 2, X - wielka litera 16 HEX
 
   printf("\n");
+}
+
+void cmd_ws(const char *args) {
+  int n;
+  char r_hex[3], g_hex[3], b_hex[3];
+
+  if (sscanf(args, "%d %2s%2s%2s", &n, r_hex, g_hex, b_hex) != 4) {
+    printf("Błąd: niepoprawne argumenty. Format: ws N RRGGBB\n");
+    return;
+  }
+
+  if (n < 0 || n > 15) {
+    printf("Błąd: N musi być 0..15\n");
+    return;
+  }
+  set_single_pixel_rgb_idx(pio, sm, n, r_hex, g_hex, b_hex);
 }

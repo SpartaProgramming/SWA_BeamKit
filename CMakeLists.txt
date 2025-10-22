@@ -35,7 +35,7 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(lab2_zad1 lab2_zad1.cpp led.cpp buttons.cpp terminal.cpp rs485.cpp commands.cpp)
+add_executable(lab2_zad1 lab2_zad1.cpp led.cpp buttons.cpp terminal.cpp rs485.cpp commands.cpp ws2812.cpp)
 
 pico_set_program_name(lab2_zad1 "lab2_zad1")
 pico_set_program_version(lab2_zad1 "0.1")
@@ -55,7 +55,9 @@ target_link_libraries(lab2_zad1
         hardware_gpio
         pico_aon_timer
         hardware_pwm
-        hardware_i2c )
+        hardware_i2c 
+        hardware_pio
+        )
 
 # Add the standard include files to the build
 target_include_directories(lab2_zad1 PRIVATE
@@ -69,3 +71,5 @@ target_link_libraries(lab2_zad1
 
 pico_add_extra_outputs(lab2_zad1)
 
+#wygeneruje header pio.h
+pico_generate_pio_header(lab2_zad1 ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)

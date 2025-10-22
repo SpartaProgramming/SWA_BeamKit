@@ -7,15 +7,16 @@
 #include "pico/aon_timer.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
+#include "ws2812.h"
+#include "ws2812.pio.h"
+#include <led.h>
+#include <rs485.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
-
-#include <led.h>
-#include <rs485.h>
 #include <terminal.h>
+#include <time.h>
 
 void process_command(char *txt);
 void cmd_help(const char *args);
@@ -32,8 +33,13 @@ void cmd_time(const char *args);
 void cmd_pwm(const char *args);
 uint16_t modbus_crc16(const uint8_t *buf, uint16_t len);
 void mb_command(const char *args);
+void cmd_ws(const char *args);
 
 extern time_t system_start_time;
+
+extern PIO pio;
+extern uint sm;
+extern uint offset;
 
 extern int32_t control_led(uint led_idx, uint8_t state);
 
