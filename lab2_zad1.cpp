@@ -119,15 +119,6 @@ int main() {
         rs485_send_str(cmd_buf);
       }
     }
-    // int pat = rand() % count_of(pattern_table);
-    // int dir = (rand() >> 30) & 1 ? 1 : -1;
-    // puts(pattern_table[pat].name);
-    // puts(dir == 1 ? "(forward)" : "(backward)");
-    // for (int i = 0; i < 1000; ++i) {
-    //   pattern_table[pat].pat(pio, sm, NUM_PIXELS, t);
-    //   sleep_ms(10);
-    //   t += dir;
-    // }
   }
   // This will free resources and unload our program
   pio_remove_program_and_unclaim_sm(&ws2812_program, pio, sm, offset);

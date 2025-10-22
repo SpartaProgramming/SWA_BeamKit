@@ -32,6 +32,7 @@ project(lab2_zad1 C CXX ASM)
 
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
+include(FreeRTOS_Kernel_import.cmake)
 
 # Add executable. Default name is the project name, version 0.1
 
@@ -57,6 +58,9 @@ target_link_libraries(lab2_zad1
         hardware_pwm
         hardware_i2c 
         hardware_pio
+        FreeRTOS-Kernel-Heap4
+        pico_async_context_freertos
+
         )
 
 # Add the standard include files to the build
