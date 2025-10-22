@@ -1,2 +1,33 @@
-build
-!.vscode/*
+/build/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/Makefile
+/Debug/
+/Release/
+/*.elf
+/*.bin
+/*.uf2
+/*.hex
+
+# VS Code settings
+.vscode/
+*.code-workspace
+
+# PlatformIO
+/.pio/
+
+# Temporary files
+*.swp
+*.tmp
+*.log
+*.bak
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Generated headers from PIO/WS2812 programs
+*_pio.h
+
+FreeRTOS-Kernel
